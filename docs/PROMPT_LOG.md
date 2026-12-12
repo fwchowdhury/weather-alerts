@@ -19,4 +19,4 @@ Tool: Claude (Anthropic), in chat sessions on Dec 11, 2026.
 5. Wrote a first-draft version and refactored it. The assistant wrote the first draft to show the design path, not from a prompt on the spec.
 6. Generated PlantUML class and sequence diagrams from the code.
 
-All 9 tests pass locally. The Kafka adapter and live API call have not been run yet.
+All 9 tests pass locally. The Kafka path and the live Open-Meteo call were run end to end against Kafka in Docker. A Kafka round-trip test is included.

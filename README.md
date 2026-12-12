@@ -23,10 +23,13 @@ Services talk through a message broker and a REST API. Java 21, JDK only for the
 ## Run over Apache Kafka
 
 1. Start a broker, e.g. `docker run -p 9092:9092 apache/kafka:latest`.
-2. Add kafka-clients (3.7 or newer) to the classpath.
+2. Add kafka-clients 3.7.0 and slf4j-api 2.0.9 to `lib/`.
 3. Compile and run `src/kafka/weather/*.java` with `weather.KafkaMain`.
 
-Kafka code is not compiled in the offline test run. Verify it on your machine.
+The Kafka path was run end to end against `apache/kafka:latest` in Docker. The round-trip test is `src/kafka-test/weather/KafkaRoundTripTest.java`. Run it while the broker is up:
+
+    javac -cp lib/kafka-clients-3.7.0.jar:lib/slf4j-api-2.0.9.jar -d out $(find src/main src/kafka src/kafka-test -name "*.java")
+    java -cp out:lib/kafka-clients-3.7.0.jar:lib/slf4j-api-2.0.9.jar weather.KafkaRoundTripTest
 
 ## REST endpoints
 
