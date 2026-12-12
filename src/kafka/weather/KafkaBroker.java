@@ -44,7 +44,7 @@ public final class KafkaBroker implements MessageBroker, AutoCloseable {
         p.put("group.id", groupId);
         p.put("key.deserializer", StringDeserializer.class.getName());
         p.put("value.deserializer", StringDeserializer.class.getName());
-        p.put("auto.offset.reset", "latest");
+        p.put("auto.offset.reset", "earliest");
         KafkaConsumer<String, String> consumer = new KafkaConsumer<>(p);
         consumer.subscribe(List.of(topic));
         Thread thread = new Thread(() -> {

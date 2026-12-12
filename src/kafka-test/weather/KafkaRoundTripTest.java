@@ -16,24 +16,29 @@ public final class KafkaRoundTripTest {
         // A unique consumer group keeps this test separate from any running app.
         try (KafkaBroker broker = new KafkaBroker(bootstrap, "weather-test-" + UUID.randomUUID())) {
             WeatherAlertFacade facade = Wiring.build(broker, hot);
-            facade.subscribe("Los Angeles", 34.05, -118.24, 30, 500);
+            Subscription sub = facade.subscribe("Los Angeles", 34.05, -118.24, 30, 500);
 
             Thread.sleep(5000); // give the consumers time to join before publishing
             facade.pollOnce();
 
+            // Only count alerts for this test's subscription; older runs leave alerts on the topic.
             long deadline = System.currentTimeMillis() + 20_000;
-            while (facade.delivered().isEmpty() && System.currentTimeMillis() < deadline) {
+            while (ours(facade, sub).isEmpty() && System.currentTimeMillis() < deadline) {
                 Thread.sleep(500);
             }
 
-            if (facade.delivered().size() != 1) {
-                throw new AssertionError("expected 1 alert, got " + facade.delivered().size());
+            if (ours(facade, sub).isEmpty()) {
+                throw new AssertionError("no alert arrived for subscription " + sub.id());
             }
-            String message = facade.delivered().get(0).message();
+            String message = ours(facade, sub).get(0).message();
             if (!message.contains("temperature")) {
                 throw new AssertionError("unexpected alert: " + message);
             }
             System.out.println("PASS Kafka round trip: " + message);
         }
+    }
+
+    private static java.util.List<Alert> ours(WeatherAlertFacade facade, Subscription sub) {
+        return facade.delivered().stream().filter(a -> a.subscriptionId().equals(sub.id())).toList();
     }
 }
