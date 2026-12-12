@@ -1,0 +1,23 @@
+@startuml
+title Part 2: a reading becomes an alert
+
+participant "Scheduler / POST /poll" as Trigger
+participant WeatherAlertFacade
+participant IngestionService
+participant OpenMeteoAdapter
+participant "MessageBroker\n(Kafka topic weather.readings)" as Readings
+participant RulesService
+participant "MessageBroker\n(Kafka topic weather.alerts)" as Alerts
+participant NotificationService
+
+Trigger -> WeatherAlertFacade : pollOnce()
+WeatherAlertFacade -> IngestionService : pollOnce()
+IngestionService -> OpenMeteoAdapter : current(city, lat, lon)
+OpenMeteoAdapter --> IngestionService : Reading
+IngestionService -> Readings : publish(encoded reading)
+Readings -> RulesService : onReading(message)
+RulesService -> RulesService : subscription.rule().evaluate(reading)
+RulesService -> Alerts : publish(encoded alert) [rule fired]
+Alerts -> NotificationService : handler(message)
+NotificationService -> NotificationService : store as delivered
+@enduml

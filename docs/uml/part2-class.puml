@@ -1,0 +1,105 @@
+@startuml
+title Part 2: Weather alerts (class diagram)
+
+package "api" {
+  class WeatherApiServer {
+    +start()
+    +port(): int
+  }
+}
+
+package "facade" {
+  class WeatherAlertFacade {
+    +subscribe(city, lat, lon, tempAboveC, windAboveKph): Subscription
+    +subscriptions(): List<Subscription>
+    +unsubscribe(id)
+    +pollOnce()
+    +delivered(): List<Alert>
+  }
+}
+
+package "services" {
+  class IngestionService {
+    +pollOnce()
+  }
+  class RulesService {
+    -onReading(msg)
+  }
+  class NotificationService {
+    +delivered(): List<Alert>
+  }
+}
+
+package "messaging" {
+  interface MessageBroker {
+    +publish(topic, value)
+    +subscribe(topic, handler)
+  }
+  class InMemoryBroker
+  class KafkaBroker
+  class Topics {
+    {static} READINGS
+    {static} ALERTS
+  }
+}
+
+package "domain" {
+  record Subscription {
+    id, city, lat, lon, tempAboveC, windAboveKph
+    +rule(): AlertRule
+  }
+  record Reading {
+    city, tempC, windKph, observedAt
+  }
+  record Alert {
+    subscriptionId, city, message
+  }
+  interface AlertRule {
+    +evaluate(reading): Optional<String>
+  }
+  record TemperatureAbove
+  record WindAbove
+  record AnyOf {
+    rules: List<AlertRule>
+  }
+  class AlertFactory {
+    +create(subscription, message): Alert
+  }
+}
+
+package "adapters" {
+  interface WeatherSource {
+    +current(city, lat, lon): Reading
+  }
+  class OpenMeteoAdapter
+}
+
+package "repository" {
+  interface Repository<T, ID> {
+    +save(item)
+    +findById(id): Optional<T>
+    +findAll(): List<T>
+    +delete(id)
+  }
+  class InMemoryRepository<T, ID>
+}
+
+WeatherApiServer --> WeatherAlertFacade
+WeatherAlertFacade --> Repository : uses (Subscription)
+WeatherAlertFacade --> IngestionService
+WeatherAlertFacade --> NotificationService
+IngestionService --> WeatherSource
+IngestionService --> MessageBroker : publishes readings
+RulesService --> MessageBroker : consumes readings, publishes alerts
+RulesService --> AlertFactory
+NotificationService --> MessageBroker : consumes alerts
+MessageBroker <|.. InMemoryBroker
+MessageBroker <|.. KafkaBroker
+WeatherSource <|.. OpenMeteoAdapter
+Repository <|.. InMemoryRepository
+AlertRule <|.. TemperatureAbove
+AlertRule <|.. WindAbove
+AlertRule <|.. AnyOf
+AnyOf o-- AlertRule
+Subscription ..> AlertRule : builds
+@enduml
